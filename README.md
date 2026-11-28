@@ -218,10 +218,10 @@ The scene artwork is in `src/assets/scene-clean.webp` and is inlined into the bu
 
 1. Bump `version` in `package.json`.
 2. Commit and push to `main`.
-3. Tag and push: `git tag v8.2.0 && git push origin v8.2.0`.
+3. Tag and push: `git tag v8.2.1 && git push origin v8.2.1`.
 4. `.forgejo/workflows/release.yml` builds the card and publishes a Forgejo release with `solar-powerflow-card.js` attached.
 
-**GitHub / HACS:** HACS only installs from GitHub. With the GitHub repo kept as a push mirror, run **Actions → release → Run workflow** there to publish the GitHub release HACS picks up.
+**GitHub / HACS:** HACS only installs from GitHub, so Forgejo push-mirrors this repo to `toadee/modern-power-flow-card`. When the tag arrives on GitHub, `.github/workflows/release.yml` builds and publishes the GitHub release, and HACS shows the update. No manual step is needed.
 
 ---
 
