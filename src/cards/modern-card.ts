@@ -19,6 +19,8 @@ type Row = {
 	icon?: string;
 	share?: number;
 	sub?: string;
+	/** Tooltip for the sub value (defaults to "Today") */
+	subTitle?: string;
 };
 
 const PV_POWER_KEYS = [
@@ -354,6 +356,54 @@ export function modernCard(
 	const nonEssPower = num(data.nonessentialPower);
 	const showNonEss =
 		nonEss.length > 0 || Boolean(config.grid?.show_nonessential);
+	// ---------- grid usage & cost ----------
+	const costDp =
+		config.grid?.energy_cost_decimals === 0
+			? 0
+			: Number(config.grid?.energy_cost_decimals) || 2;
+	const kwh = (e: CustomEntity | undefined): number | null => {
+		if (!e?.notEmpty?.() || e.state === 'unavailable') return null;
+		const n = num(e.state);
+		if (n === null) return null;
+		const u = String(e.getUOM?.() ?? 'kWh').toLowerCase();
+		return u === 'wh' ? n / 1000 : u === 'mwh' ? n * 1000 : n;
+	};
+	const tariff = configured('energy_cost_buy')
+		? num(data.stateEnergyCostBuy?.state)
+		: null;
+	// "ZAR/kWh" → "ZAR"; "R/kWh" → "R"
+	const tariffCurrency = costUnit.replace(/\s*\/\s*k?wh$/i, '').trim();
+	const money = (n: number, currency: string) => {
+		const v = n.toFixed(costDp);
+		if (!currency) return v;
+		// Symbols and one-letter currencies (R, $, €) go in front, codes (ZAR) after
+		return currency.length <= 1 || !/^[a-z]+$/i.test(currency)
+			? `${currency} ${v}`
+			: `${v} ${currency}`;
+	};
+	const cost = (
+		key: 'day_grid_cost' | 'month_grid_cost',
+		energy: CustomEntity | undefined,
+	): string | null => {
+		if (configured(key)) {
+			const e = extra[key];
+			const n = num(e?.state);
+			if (n === null) return null;
+			return money(n, String(e?.getUOM?.() ?? '') || tariffCurrency);
+		}
+		const used = kwh(energy);
+		return used !== null && tariff !== null
+			? `≈ ${money(used * tariff, tariffCurrency)}`
+			: null;
+	};
+	const costToday = cost('day_grid_cost', data.stateDayGridImport);
+	const costMonth = cost('month_grid_cost', extra.month_grid_import);
+	const costTitle = (when: string) => {
+		const key = when === 'today' ? 'day_grid_cost' : 'month_grid_cost';
+		return configured(key)
+			? `Cost ${when}`
+			: `Estimated cost ${when} (energy × current tariff)`;
+	};
 	const gridRows: Row[] = [
 		{
 			label: 'Connection',
@@ -415,25 +465,60 @@ export function modernCard(
 			entity: entityOf('grid_frequency'),
 			icon: 'mdi:sine-wave',
 		},
+		// Usage and cost: today, then this month. Cost comes from a cost sensor when set,
+		// otherwise it is estimated from the imported kWh × the current buy tariff (shown with ≈).
 		config.grid?.show_daily_buy
 			? {
 					label: 'Bought today',
 					value: fmt(data.stateDayGridImport, dpe),
 					entity: entityOf('day_grid_import_76'),
+					icon: 'mdi:transmission-tower-import',
+					sub: costToday ?? undefined,
+					subTitle: costTitle('today'),
 				}
-			: { label: '', value: null },
+			: {
+					label: 'Cost today',
+					value: configured('day_grid_cost') ? costToday : null,
+					entity: entityOf('day_grid_cost'),
+					icon: 'mdi:cash',
+				},
 		config.grid?.show_daily_sell
 			? {
 					label: 'Sold today',
 					value: fmt(data.stateDayGridExport, dpe),
 					entity: entityOf('day_grid_export_77'),
+					icon: 'mdi:transmission-tower-export',
 				}
 			: { label: '', value: null },
+		configured('month_grid_import')
+			? {
+					label: 'Bought this month',
+					value: fmt(extra.month_grid_import, dpe),
+					entity: entityOf('month_grid_import'),
+					icon: 'mdi:calendar-month',
+					sub: costMonth ?? undefined,
+					subTitle: costTitle('this month'),
+				}
+			: {
+					label: 'Cost this month',
+					value: configured('month_grid_cost') ? costMonth : null,
+					entity: entityOf('month_grid_cost'),
+					icon: 'mdi:cash-multiple',
+				},
+		{
+			label: 'Sold this month',
+			value: configured('month_grid_export')
+				? fmt(extra.month_grid_export, dpe)
+				: null,
+			entity: entityOf('month_grid_export'),
+			icon: 'mdi:calendar-month-outline',
+		},
 		configured('energy_cost_buy')
 			? {
 					label: 'Tariff',
 					value: `${data.energyCost} ${costUnit}`.trim(),
 					entity: entityOf('energy_cost_buy'),
+					icon: 'mdi:currency-usd',
 				}
 			: { label: '', value: null },
 		{
@@ -520,7 +605,7 @@ export function modernCard(
 								>
 									${r.icon ? html`<ha-icon .icon=${r.icon}></ha-icon>` : nothing}
 									<span class="lbl">${r.label}</span>
-									${r.sub ? html`<span class="sub" title="Today">${r.sub}</span>` : nothing}
+									${r.sub ? html`<span class="sub" title=${r.subTitle ?? 'Today'}>${r.sub}</span>` : nothing}
 									<strong>${r.value}</strong>
 								</button>
 								${

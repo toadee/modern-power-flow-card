@@ -2599,7 +2599,7 @@ export class SunsynkPowerFlowCard extends LitElement {
 				);
 			}
 
-			// Extra raw entities only the modern card uses (grid voltage per phase, frequency, battery voltage)
+			// Extra raw entities only the modern card uses (grid voltage per phase, frequency, battery voltage, monthly grid usage/cost)
 			const ents = config.entities as unknown as Record<string, unknown>;
 			for (const key of [
 				'grid_voltage',
@@ -2608,6 +2608,10 @@ export class SunsynkPowerFlowCard extends LitElement {
 				'grid_frequency',
 				'battery_voltage_183',
 				'aux_connected_status',
+				'month_grid_import',
+				'month_grid_export',
+				'day_grid_cost',
+				'month_grid_cost',
 			]) {
 				const id = ents[key];
 				if (typeof id === 'string' && id.includes('.')) {

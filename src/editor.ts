@@ -18,6 +18,146 @@ import defaults from './defaults';
 import { EDITOR_NAME, SensorDeviceClass } from './const';
 import { LovelaceConfig } from 'custom-card-helpers/src/types';
 
+/**
+ * Settings the modern card style never reads. They stay valid in YAML (and still drive the
+ * lite/compact/full styles) but are hidden from the editor while cardstyle is "modern".
+ * Keys are the ha-form section the field sits in ('' = top level, '*' = anywhere).
+ */
+const range = (prefix: string, n: number, suffix = '') =>
+	Array.from({ length: n }, (_, i) => `${prefix}${i + 1}${suffix}`);
+const MODERN_HIDDEN: Record<string, string[]> = {
+	'*': ['battery2'],
+	'': [
+		'title',
+		'title_colour',
+		'title_size',
+		'large_font',
+		'wide',
+		'card_height',
+		'card_width',
+		'center_no_grid',
+		'dynamic_line_width',
+		'max_line_width',
+		'min_line_width',
+	],
+	inverter: [
+		'auto_scale',
+		'modern',
+		'autarky',
+		'colour',
+		'navigate',
+		'label_autarky',
+		'label_ratio',
+	],
+	solar: [
+		'auto_scale',
+		'display_mode',
+		'colour',
+		'dynamic_colour',
+		'animation_speed',
+		'max_power',
+		...range('pv', 6, '_max_power'),
+		'efficiency',
+		'navigate',
+		'custom_label',
+		'invert_flow',
+	],
+	battery: [
+		'count',
+		'animation_speed',
+		'max_power',
+		'path_threshold',
+		'label_daily_chrg',
+		'label_daily_dischrg',
+		'auto_scale',
+		'show_absolute',
+		'colour',
+		'charge_colour',
+		'dynamic_colour',
+		'linear_gradient',
+		'animate',
+		'hide_soc',
+		'show_remaining_energy',
+		'remaining_energy_to_shutdown',
+		'navigate',
+	],
+	load: [
+		'auto_scale',
+		'colour',
+		'off_colour',
+		'max_colour',
+		'dynamic_colour',
+		'dynamic_icon',
+		'essential_name',
+		// replaced by "Modern: home devices"
+		'additional_loads',
+		...['name', 'icon', 'switch', 'max_threshold'].flatMap((f) =>
+			range('load', 6).map((l) => `${l}_${f}`),
+		),
+		'animation_speed',
+		'max_power',
+		'path_threshold',
+		'navigate',
+		'label_daily_load',
+		'invert_flow',
+		// replaced by the modern generator block
+		'show_aux',
+		'aux_name',
+		'aux_daily_name',
+		'aux_type',
+		'show_absolute_aux',
+		'aux_dynamic_colour',
+		'aux_colour',
+		'aux_off_colour',
+		'aux_loads',
+		'aux_load1_name',
+		'aux_load1_icon',
+		'aux_load2_name',
+		'aux_load2_icon',
+		'show_daily_aux',
+	],
+	grid: [
+		'auto_scale',
+		'colour',
+		'no_grid_colour',
+		'export_colour',
+		'grid_off_colour',
+		'grid_name',
+		'label_daily_grid_buy',
+		'label_daily_grid_sell',
+		'show_absolute',
+		// replaced by "Modern: home devices" → non-essential devices
+		'additional_loads',
+		...range('load', 3, '_name'),
+		...range('load', 3, '_icon'),
+		'animation_speed',
+		'max_power',
+		'import_icon',
+		'export_icon',
+		'disconnected_icon',
+		'navigate',
+		'invert_flow',
+	],
+	entities: [
+		...range('essential_load', 6),
+		...range('essential_load', 6, '_extra'),
+		...range('non_essential_load', 3),
+		...range('non_essential_load', 3, '_extra'),
+		'aux_load1',
+		'aux_load2',
+		'aux_load1_extra',
+		'aux_load2_extra',
+		'solar_sell_247',
+		'total_pv_generation',
+		'max_sell_power',
+		'inverter_current_164',
+		'inverter_voltage_L2',
+		'inverter_voltage_L3',
+		'inverter_current_L2',
+		'inverter_current_L3',
+	],
+};
+
 @customElement(EDITOR_NAME)
 export class SunSynkCardEditor
 	extends LitElement
@@ -520,6 +660,33 @@ export class SunSynkCardEditor
 		this._configVersion++;
 	}
 
+	/** In modern style, drop the settings the modern card ignores (see MODERN_HIDDEN). */
+	private _schemaFor(
+		schema: Array<Record<string, unknown>>,
+	): Array<Record<string, unknown>> {
+		if (this._config?.cardstyle !== CardStyle.Modern) return schema;
+		const prune = (
+			items: Array<Record<string, unknown>>,
+			section: string,
+		): Array<Record<string, unknown>> =>
+			items.flatMap((item) => {
+				const name = typeof item.name === 'string' ? item.name : undefined;
+				if (
+					name &&
+					(MODERN_HIDDEN['*'].includes(name) ||
+						(MODERN_HIDDEN[section] ?? []).includes(name))
+				)
+					return [];
+				if (!Array.isArray(item.schema)) return [item];
+				const children = prune(
+					item.schema as Array<Record<string, unknown>>,
+					name ?? section,
+				);
+				return children.length ? [{ ...item, schema: children }] : [];
+			});
+		return prune(schema, '');
+	}
+
 	protected render(): TemplateResult | void {
 		if (!this._config || !this.hass) {
 			return html``;
@@ -564,7 +731,7 @@ export class SunSynkCardEditor
 				.data=${this._sanitizedConfig()}
 				.computeLabel=${this._computeLabelCallback.bind(this)}
 				.computeHelper=${this._computeHelperCallback.bind(this)}
-				.schema=${[
+				.schema=${this._schemaFor([
 					{
 						type: 'expandable',
 						title: this._title('title'),
@@ -2020,6 +2187,26 @@ export class SunSynkCardEditor
 												},
 											},
 											{
+												name: 'month_grid_import',
+												selector: {
+													entity: { device_class: SensorDeviceClass.ENERGY },
+												},
+											},
+											{
+												name: 'month_grid_export',
+												selector: {
+													entity: { device_class: SensorDeviceClass.ENERGY },
+												},
+											},
+											{
+												name: 'day_grid_cost',
+												selector: { entity: { domain: 'sensor' } },
+											},
+											{
+												name: 'month_grid_cost',
+												selector: { entity: { domain: 'sensor' } },
+											},
+											{
 												name: 'grid_ct_power_172',
 												selector: {
 													entity: { device_class: SensorDeviceClass.POWER },
@@ -2120,7 +2307,7 @@ export class SunSynkCardEditor
 							},
 						],
 					},
-				]}
+				])}
 				@value-changed=${this._valueChanged.bind(this)}
 			></ha-form>
 		`;

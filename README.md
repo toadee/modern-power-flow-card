@@ -178,19 +178,41 @@ Home devices can also be added, removed and reordered in the visual editor under
 
 ### How each block is populated
 
-| Block        | Headline                             | Details                                                                                                                   | Key settings                                                                                                                                                   |
-| ------------ | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Solar**    | `pv_total` or the sum of PV strings  | Per-string power / voltage / current, daily yield, forecast remaining (`remaining_solar`)                                 | `solar.mppts`, `solar.pvX_name`, `solar.show_daily`, `solar.off_threshold`                                                                                     |
-| **Battery**  | `battery_soc_184`                    | Power, runtime to shutdown SOC or time to full, daily in/out, temperature, voltage, current, SOH                          | `battery.energy`, `battery.shutdown_soc`, `battery.shutdown_soc_offgrid`, `battery.soc_end_of_charge`, `battery.invert_flow`, `battery.show_daily`             |
-| **Home**     | `essential_power` (total house load) | Monitored loads, unmeasured remainder, daily usage                                                                        | `modern.loads`, `load.show_daily`, `load.invert_load`                                                                                                          |
-| **Inverter** | Status from `inverter_status_59`     | DC/AC/ambient temperature, frequency, voltage, timer, priority load, program SOC, custom stats                            | `inverter.model`, `modern.inverter_stats`                                                                                                                      |
-| **Grid**     | `grid_ct_power_172`                  | Connection, per-phase power (three-phase), voltage, frequency, daily buy/sell, tariff, prepaid units, non-essential loads | `grid_voltage`, `grid_voltage_L2`, `grid_voltage_L3`, `grid_frequency`, `prepaid_units`, `inverter.three_phase`, `grid.show_daily_buy`, `grid.show_daily_sell` |
+| Block        | Headline                             | Details                                                                                                                                         | Key settings                                                                                                                                                                                                                                                    |
+| ------------ | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Solar**    | `pv_total` or the sum of PV strings  | Per-string power / voltage / current, daily yield, forecast remaining (`remaining_solar`)                                                       | `solar.mppts`, `solar.pvX_name`, `solar.show_daily`, `solar.off_threshold`                                                                                                                                                                                      |
+| **Battery**  | `battery_soc_184`                    | Power, runtime to shutdown SOC or time to full, daily in/out, temperature, voltage, current, SOH                                                | `battery.energy`, `battery.shutdown_soc`, `battery.shutdown_soc_offgrid`, `battery.soc_end_of_charge`, `battery.invert_flow`, `battery.show_daily`                                                                                                              |
+| **Home**     | `essential_power` (total house load) | Monitored loads, unmeasured remainder, daily usage                                                                                              | `modern.loads`, `load.show_daily`, `load.invert_load`                                                                                                                                                                                                           |
+| **Inverter** | Status from `inverter_status_59`     | DC/AC/ambient temperature, frequency, voltage, timer, priority load, program SOC, custom stats                                                  | `inverter.model`, `modern.inverter_stats`                                                                                                                                                                                                                       |
+| **Grid**     | `grid_ct_power_172`                  | Connection, per-phase power (three-phase), voltage, frequency, daily and monthly buy/sell with cost, tariff, prepaid units, non-essential loads | `month_grid_import`, `month_grid_export`, `day_grid_cost`, `month_grid_cost`, `energy_cost_buy`, `grid_voltage`, `grid_voltage_L2`, `grid_voltage_L3`, `grid_frequency`, `prepaid_units`, `inverter.three_phase`, `grid.show_daily_buy`, `grid.show_daily_sell` |
 
 > 💡 **Tip:** set `essential_power` to a dedicated whole-house load sensor. If it is left as `none`, the card estimates load as `inverter power + grid power − AUX power`.
 
 > 🔋 **Battery runtime** requires `battery.energy` (in Wh), or `battery_rated_capacity` plus `battery_voltage_183`. Without it, the Battery block shows a hint instead of a time estimate.
 
 > 🔴 **Grid outage detection** uses `grid_connected_status_194`. Recognised "off" states include `off`, `0`, `off-grid` and similar.
+
+### Monthly grid usage and cost
+
+Inverter integrations usually only report daily totals. To get monthly figures, create a monthly [utility meter](https://www.home-assistant.io/integrations/utility_meter/) from the daily (or total) import sensor and pick it as `month_grid_import` (and `month_grid_export` if you export):
+
+```yaml
+utility_meter:
+  grid_import_monthly:
+    source: sensor.grid_import_total # a total_increasing energy sensor
+    cycle: monthly
+```
+
+Cost is shown next to "Bought today" and "Bought this month":
+
+- If `day_grid_cost` / `month_grid_cost` are set (for example the cost sensors the HA Energy dashboard creates), their values are shown as they are.
+- Otherwise, if `energy_cost_buy` (tariff) is set, cost is **estimated** as kWh × the current tariff and shown with `≈`. With time-of-use tariffs this is only approximate, so use a real cost sensor if you have one.
+
+The currency is taken from the cost sensor's unit, or from the tariff unit (`R/kWh` → `R 45.20`, `ZAR/kWh` → `45.20 ZAR`). Decimals follow `grid.energy_cost_decimals`.
+
+### Editor in modern style
+
+With `cardstyle: modern`, the visual editor hides settings the modern style does not use (line colours, animation speeds, icons, labels, the second battery, the legacy `essential_load1-6` / `non_essential_load1-3` slots, AUX, and so on). They still work in YAML and for the other card styles. Add Home and non-essential devices under **Modern: home devices**.
 
 ---
 

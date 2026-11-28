@@ -285,6 +285,12 @@ export interface CardConfigEntities {
 	grid_voltage_L2: string;
 	grid_voltage_L3: string;
 	grid_frequency: string;
+	/** Modern card: grid energy this month (e.g. a monthly utility_meter) */
+	month_grid_import: string;
+	month_grid_export: string;
+	/** Modern card: grid cost today / this month (monetary sensors) */
+	day_grid_cost: string;
+	month_grid_cost: string;
 	day_grid_import_76: string;
 	day_grid_export_77: string;
 	grid_ct_power_172: string;
