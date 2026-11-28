@@ -56,8 +56,8 @@ export enum AutarkyType {
 export interface sunsynkPowerFlowCardConfig extends LovelaceCardConfig {
 	type: string;
 	modern_view?: boolean;
-    modern_scene_image?: string;
-    modern?: ModernConfig;
+	modern_scene_image?: string;
+	modern?: ModernConfig;
 	cardstyle: CardStyle;
 	wide?: boolean;
 	large_font?: boolean;
@@ -282,6 +282,9 @@ export interface CardConfigEntities {
 	battery2_soh: string;
 	grid_power_169: string;
 	grid_voltage: string;
+	grid_voltage_L2: string;
+	grid_voltage_L3: string;
+	grid_frequency: string;
 	day_grid_import_76: string;
 	day_grid_export_77: string;
 	grid_ct_power_172: string;
@@ -385,30 +388,53 @@ export interface InverterSettings {
 	capacity: number;
 }
 export interface ModernEntityItem {
-    entity: string;
-    name?: string;
-    icon?: string;
+	entity: string;
+	name?: string;
+	icon?: string;
+	/** Optional daily energy sensor (kWh) shown next to the device's live power */
+	energy?: string;
 }
 
 export interface ModernConfig {
-    title?: string;
-    subtitle?: string;
-    show_header?: boolean;
-    show_unmeasured?: boolean;
-    grid_off_colour?: string | number[];
-    scene_width?: string | number;
-    tile_min_width?: string | number;
-    layout?: 'auto' | 'stacked' | 'side';
-    scene_position?: 'left' | 'right';
-    loads?: ModernEntityItem[];
-    inverter_stats?: ModernEntityItem[];
+	title?: string;
+	subtitle?: string;
+	show_header?: boolean;
+	show_unmeasured?: boolean;
+	grid_off_colour?: string | number[];
+	scene_width?: string | number;
+	tile_min_width?: string | number;
+	layout?: 'auto' | 'stacked' | 'side';
+	scene_position?: 'left' | 'right';
+	loads?: ModernEntityItem[];
+	inverter_stats?: ModernEntityItem[];
+	/** Flow line colours (hex string or [r,g,b]) */
+	solar_colour?: string | number[];
+	battery_colour?: string | number[];
+	load_colour?: string | number[];
+	grid_colour?: string | number[];
+	/** Power (W) at which flow lines reach maximum thickness and speed. Default 6000 */
+	flow_max_power?: number;
+	/** Show the SOC badge above the battery in the scene. Default true */
+	show_scene_soc?: boolean;
+	/** Sort Home devices by current power, highest first. Default false */
+	sort_loads?: boolean;
+	/** Show a bar under each Home device with its share of total house load. Default true */
+	show_load_share?: boolean;
+	/** Grid-side (non-essential) loads shown in the Grid block */
+	nonessential_loads?: ModernEntityItem[];
+	/** Self-sufficiency figure in the header: live power, today's energy, or off. Default 'power' */
+	autarky?: 'power' | 'energy' | 'off';
+	/** Show the Generator block (uses aux_power_166, aux_connected_status, day_aux_energy). Default false */
+	show_generator?: boolean;
+	generator_name?: string;
 }
 
 export interface ModernResolvedItem {
-    entityId: string;
-    name: string;
-    icon: string;
-    state: CustomEntity;
+	entityId: string;
+	name: string;
+	icon: string;
+	state: CustomEntity;
+	energy?: CustomEntity;
 }
 
 export interface DataDto {
@@ -651,5 +677,7 @@ export interface DataDto {
 	maximumSOC;
 	batteryCount;
 	modernLoads: ModernResolvedItem[];
-    modernInverterStats: ModernResolvedItem[];
+	modernInverterStats: ModernResolvedItem[];
+	modernNonessentialLoads: ModernResolvedItem[];
+	modernExtra: Record<string, CustomEntity>;
 }

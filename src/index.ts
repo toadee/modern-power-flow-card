@@ -10,13 +10,13 @@ import { customElement, property, query } from 'lit/decorators.js';
 import { HomeAssistant, LovelaceCardEditor } from 'custom-card-helpers';
 import { styles } from './style';
 import {
-    CardStyle,
-    DataDto,
-    InverterModel,
-    InverterSettings,
-    ModernEntityItem,
-    ModernResolvedItem,
-    sunsynkPowerFlowCardConfig,
+	CardStyle,
+	DataDto,
+	InverterModel,
+	InverterSettings,
+	ModernEntityItem,
+	ModernResolvedItem,
+	sunsynkPowerFlowCardConfig,
 } from './types';
 import defaultConfig from './defaults';
 import {
@@ -860,11 +860,6 @@ export class SunsynkPowerFlowCard extends LitElement {
 			nonessentialLoads = 0;
 		}
 
-		let pvEfficiencyMode = config.solar?.efficiency;
-		if (!validnonLoadValues.includes(pvEfficiencyMode)) {
-			pvEfficiencyMode = 0;
-		}
-
 		const gridShowDailyBuy = config.grid?.show_daily_buy;
 		const gridShowDailySell = config.grid?.show_daily_sell;
 
@@ -1495,7 +1490,7 @@ export class SunsynkPowerFlowCard extends LitElement {
 				return 0; // Default case
 			};
 
-			let totalSeconds = 0;
+			let totalSeconds: number;
 			if (batteryEnergy !== 0) {
 				totalSeconds = calculateTotalSeconds(
 					stateBatterySoc,
@@ -1530,7 +1525,7 @@ export class SunsynkPowerFlowCard extends LitElement {
 				batteryDuration += `${minutes} ${localize('common.min')}`;
 			}
 
-			let totalSeconds2 = 0;
+			let totalSeconds2: number;
 			if (battery2Energy !== 0) {
 				totalSeconds2 = calculateTotalSeconds(
 					stateBattery2Soc,
@@ -2121,8 +2116,8 @@ export class SunsynkPowerFlowCard extends LitElement {
 
 		//console.log(`${normalizedPvPercentage} % normalizedPVPercentage to load, ${normalizedBatteryPercentage} % normalizedBatteryPercentage to load`);
 
-		let pvPercentage = 0;
-		let batteryPercentage = 0;
+		let pvPercentage: number;
+		let batteryPercentage: number;
 		let gridPercentage = 0;
 		if (totalPercentage > 100) {
 			pvPercentage = Utils.toNum(normalizedPvPercentage, 0);
@@ -2175,8 +2170,8 @@ export class SunsynkPowerFlowCard extends LitElement {
 				? 0
 				: (gridPercentageRawBat / totalPercentageBat) * 100;
 
-		let pvPercentageBat = 0;
-		let gridPercentageBat = 0;
+		let pvPercentageBat: number;
+		let gridPercentageBat: number;
 		if (totalPercentageBat > 100) {
 			pvPercentageBat = Utils.toNum(normalizedPvPercentage_bat, 0);
 			gridPercentageBat = Utils.toNum(normalizedGridPercentage, 0);
@@ -2524,53 +2519,102 @@ export class SunsynkPowerFlowCard extends LitElement {
 		}
 
 		// ---------- Modern card: resolve monitored loads & extra inverter stats ----------
-        let modernLoads: ModernResolvedItem[] = [];
-        let modernInverterStats: ModernResolvedItem[] = [];
-        if (this.isModernCard) {
-            const resolve = (items?: ModernEntityItem[]): ModernResolvedItem[] =>
-                (items ?? [])
-                    .filter((i) => typeof i?.entity === 'string' && i.entity.includes('.'))
-                    .map((i) => {
-                        const state = this.getEntityById(i.entity);
-                        return {
-                            entityId: i.entity,
-                            name: i.name || String(state.attributes?.friendly_name ?? i.entity),
-                            icon: i.icon || String(state.attributes?.icon ?? 'mdi:flash'),
-                            state,
-                        };
-                    });
+		let modernLoads: ModernResolvedItem[] = [];
+		let modernInverterStats: ModernResolvedItem[] = [];
+		let modernNonessentialLoads: ModernResolvedItem[] = [];
+		const modernExtra: Record<string, CustomEntity> = {};
+		if (this.isModernCard) {
+			const resolve = (items?: ModernEntityItem[]): ModernResolvedItem[] =>
+				(items ?? [])
+					.filter(
+						(i) => typeof i?.entity === 'string' && i.entity.includes('.'),
+					)
+					.map((i) => {
+						const state = this.getEntityById(i.entity);
+						return {
+							entityId: i.entity,
+							name:
+								i.name || String(state.attributes?.friendly_name ?? i.entity),
+							icon: i.icon || String(state.attributes?.icon ?? 'mdi:flash'),
+							state,
+							energy:
+								typeof i.energy === 'string' && i.energy.includes('.')
+									? this.getEntityById(i.energy)
+									: undefined,
+						};
+					});
 
-            if (config.modern?.loads?.length) {
-                modernLoads = resolve(config.modern.loads);
-            } else {
-                // Back-compat: reuse essential_load1..N slots, names and icons
-                const count = Math.min(
-                    Math.max(Number(config.load?.additional_loads) || 0, 0),
-                    6,
-                );
-                const ents = config.entities as unknown as Record<string, unknown>;
-                const loadCfg = (config.load ?? {}) as unknown as Record<string, unknown>;
-                const loadIcons = [
-                    iconEssentialLoad1,
-                    iconEssentialLoad2,
-                    iconEssentialLoad3,
-                    iconEssentialLoad4,
-                    iconEssentialLoad5,
-                    iconEssentialLoad6,
-                ];
-                modernLoads = resolve(
-                    Array.from({ length: count }, (_, i) => ({
-                        entity: String(ents[`essential_load${i + 1}`] ?? ''),
-                        name: (loadCfg[`load${i + 1}_name`] as string) || undefined,
-                        icon:
-                            loadIcons[i] && loadIcons[i] !== 'default'
-                                ? loadIcons[i]
-                                : undefined,
-                    })),
-                );
-            }
-            modernInverterStats = resolve(config.modern?.inverter_stats);
-        }
+			if (config.modern?.loads?.length) {
+				modernLoads = resolve(config.modern.loads);
+			} else {
+				// Back-compat: reuse essential_load1..N slots, names and icons
+				const count = Math.min(
+					Math.max(Number(config.load?.additional_loads) || 0, 0),
+					6,
+				);
+				const ents = config.entities as unknown as Record<string, unknown>;
+				const loadCfg = (config.load ?? {}) as unknown as Record<
+					string,
+					unknown
+				>;
+				const loadIcons = [
+					iconEssentialLoad1,
+					iconEssentialLoad2,
+					iconEssentialLoad3,
+					iconEssentialLoad4,
+					iconEssentialLoad5,
+					iconEssentialLoad6,
+				];
+				modernLoads = resolve(
+					Array.from({ length: count }, (_, i) => ({
+						entity: String(ents[`essential_load${i + 1}`] ?? ''),
+						name: (loadCfg[`load${i + 1}_name`] as string) || undefined,
+						icon:
+							loadIcons[i] && loadIcons[i] !== 'default'
+								? loadIcons[i]
+								: undefined,
+					})),
+				);
+			}
+			modernInverterStats = resolve(config.modern?.inverter_stats);
+
+			// Non-essential (grid-side) loads: modern list, else non_essential_load1..3
+			if (config.modern?.nonessential_loads?.length) {
+				modernNonessentialLoads = resolve(config.modern.nonessential_loads);
+			} else if (config.grid?.show_nonessential) {
+				const ents = config.entities as unknown as Record<string, unknown>;
+				const gridCfg = (config.grid ?? {}) as unknown as Record<
+					string,
+					unknown
+				>;
+				const count = Math.min(
+					Math.max(Number(config.grid?.additional_loads) || 0, 0),
+					3,
+				);
+				modernNonessentialLoads = resolve(
+					Array.from({ length: count }, (_, i) => ({
+						entity: String(ents[`non_essential_load${i + 1}`] ?? ''),
+						name: (gridCfg[`load${i + 1}_name`] as string) || undefined,
+					})),
+				);
+			}
+
+			// Extra raw entities only the modern card uses (grid voltage per phase, frequency, battery voltage)
+			const ents = config.entities as unknown as Record<string, unknown>;
+			for (const key of [
+				'grid_voltage',
+				'grid_voltage_L2',
+				'grid_voltage_L3',
+				'grid_frequency',
+				'battery_voltage_183',
+				'aux_connected_status',
+			]) {
+				const id = ents[key];
+				if (typeof id === 'string' && id.includes('.')) {
+					modernExtra[key] = this.getEntityById(id, 1);
+				}
+			}
+		}
 
 		/**
 		 * The current structure of this data object is intentional, but it is considered temporary.
@@ -2817,15 +2861,17 @@ export class SunsynkPowerFlowCard extends LitElement {
 			maximumSOC,
 			batteryCount,
 			modernLoads,
-            modernInverterStats,
+			modernInverterStats,
+			modernNonessentialLoads,
+			modernExtra,
 		};
 
-        let template: TemplateResult | null = null;
-        let variantKey: 'full' | 'compact' | 'modern' | undefined;
-        if (this.isModernCard) {
-            variantKey = 'modern';
-            template = modernCard(config, data);
-        } else if (this.isFullCard) {
+		let template: TemplateResult | null = null;
+		let variantKey: 'full' | 'compact' | 'modern' | undefined;
+		if (this.isModernCard) {
+			variantKey = 'modern';
+			template = modernCard(config, data);
+		} else if (this.isFullCard) {
 			variantKey = 'full';
 			template = fullCard(config, inverterImg, data);
 		} else if (this.isLiteCard || this.isCompactCard) {
@@ -2908,32 +2954,32 @@ export class SunsynkPowerFlowCard extends LitElement {
 			this._lastEntityStates.set(entityString, String(haState.state ?? ''));
 		}
 
-        this._entityCache.set(cacheKey, converted);
-        return converted;
-    }
+		this._entityCache.set(cacheKey, converted);
+		return converted;
+	}
 
-    /**
-     * Like getEntity(), but takes a raw entity_id (used by modern.loads / modern.inverter_stats).
-     * Registers the entity in _trackedEntityIds so shouldUpdate() re-renders when it changes.
-     */
-    private getEntityById(entityId: string, decimals = 0): CustomEntity {
-        const cacheKey = `id:${entityId}|${decimals}`;
-        const cached = this._entityCache.get(cacheKey);
-        if (cached) return cached;
+	/**
+	 * Like getEntity(), but takes a raw entity_id (used by modern.loads / modern.inverter_stats).
+	 * Registers the entity in _trackedEntityIds so shouldUpdate() re-renders when it changes.
+	 */
+	private getEntityById(entityId: string, decimals = 0): CustomEntity {
+		const cacheKey = `id:${entityId}|${decimals}`;
+		const cached = this._entityCache.get(cacheKey);
+		if (cached) return cached;
 
-        this._trackedEntityIds.add(entityId);
-        const haState = this.hass.states[entityId];
-        const converted = convertToCustomEntity(
-            haState ?? { state: undefined, attributes: {} },
-            'NA',
-            decimals,
-        );
-        if (haState) {
-            this._lastEntityStates.set(entityId, String(haState.state ?? ''));
-        }
-        this._entityCache.set(cacheKey, converted);
-        return converted;
-    }
+		this._trackedEntityIds.add(entityId);
+		const haState = this.hass.states[entityId];
+		const converted = convertToCustomEntity(
+			haState ?? { state: undefined, attributes: {} },
+			'NA',
+			decimals,
+		);
+		if (haState) {
+			this._lastEntityStates.set(entityId, String(haState.state ?? ''));
+		}
+		this._entityCache.set(cacheKey, converted);
+		return converted;
+	}
 
 	changeAnimationSpeed(el: string, speedRaw: number) {
 		const speed = speedRaw >= 1 ? Utils.toNum(speedRaw, 3) : 1;
@@ -2987,16 +3033,16 @@ export class SunsynkPowerFlowCard extends LitElement {
 		return this._config.cardstyle == CardStyle.Lite;
 	}
 
-    get isFullCard() {
-        return this._config.cardstyle == CardStyle.Full;
-    }
+	get isFullCard() {
+		return this._config.cardstyle == CardStyle.Full;
+	}
 
-    get isModernCard() {
-        return (
-            this._config.cardstyle == CardStyle.Modern ||
-            this._config.modern_view === true // legacy flag still honoured
-        );
-    }
+	get isModernCard() {
+		return (
+			this._config.cardstyle == CardStyle.Modern ||
+			this._config.modern_view === true // legacy flag still honoured
+		);
+	}
 
 	colourConvert(colour: string) {
 		const key = Array.isArray(colour) ? `arr:${colour}` : `str:${colour}`;
@@ -3205,8 +3251,8 @@ export class SunsynkPowerFlowCard extends LitElement {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 (window as any).customCards.push({
-    type: MAIN_NAME,
-    name: 'Solar Power Flow Card',
+	type: MAIN_NAME,
+	name: 'Solar Power Flow Card',
 	preview: true,
 	description: localize('common.description'),
 	configurable: true,

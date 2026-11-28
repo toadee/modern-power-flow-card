@@ -12,20 +12,20 @@ Forked from and built upon the excellent [Sunsynk Power Flow Card](https://githu
 
 ## ✨ What's new in the Modern style
 
-| | |
-|---|---|
-| 🏠 **3D scene** | Isometric home with rooftop solar, grid pole, inverter and battery, bundled inside the card (no extra files to copy) |
-| ⚡ **Animated flows** | Particle animation along grid, solar, battery and load paths; speed scales with power |
-| 🔴 **Grid outage alert** | Grid line turns red, dashed and pulsing when the grid is disconnected; grid block highlights in red |
-| 📊 **Info blocks below the scene** | No labels cluttering the artwork; all data lives in a responsive grid of blocks |
-| ☀️ **Solar block** | Total generation plus per-string (PV1, PV2 …) power, voltage and current |
-| 🔋 **Battery block** | SOC with progress bar, charging/discharging/idle/floating state, and time remaining to shutdown SOC or full charge |
-| 🏡 **Home block** | Total house load, unlimited monitored sub-loads, and an automatic "Other / unmeasured" row |
-| 🔧 **Inverter block** | Status with colour dot, temperatures, frequency, voltage, timer/priority state, plus any custom inverter sensors |
-| 🔌 **Grid block** | Import/export power, connection state, daily buy/sell and tariff |
-| 📱 **Responsive** | Blocks reflow based on card width (container queries), from phone to wall panel |
-| ♿ **Accessible** | Keyboard-navigable, focus outlines, ARIA labels, and respects *reduced motion* |
-| 👆 **Interactive** | Tap any block or row to open the entity's more-info dialog |
+|                                    |                                                                                                                      |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| 🏠 **3D scene**                    | Isometric home with rooftop solar, grid pole, inverter and battery, bundled inside the card (no extra files to copy) |
+| ⚡ **Animated flows**              | Particle animation along grid, solar, battery and load paths; speed scales with power                                |
+| 🔴 **Grid outage alert**           | Grid line turns red, dashed and pulsing when the grid is disconnected; grid block highlights in red                  |
+| 📊 **Info blocks below the scene** | No labels cluttering the artwork; all data lives in a responsive grid of blocks                                      |
+| ☀️ **Solar block**                 | Total generation plus per-string (PV1, PV2 …) power, voltage and current                                             |
+| 🔋 **Battery block**               | SOC with progress bar, charging/discharging/idle/floating state, and time remaining to shutdown SOC or full charge   |
+| 🏡 **Home block**                  | Total house load, unlimited monitored sub-loads, and an automatic "Other / unmeasured" row                           |
+| 🔧 **Inverter block**              | Status with colour dot, temperatures, frequency, voltage, timer/priority state, plus any custom inverter sensors     |
+| 🔌 **Grid block**                  | Import/export power, connection state, daily buy/sell and tariff                                                     |
+| 📱 **Responsive**                  | Blocks reflow based on card width (container queries), from phone to wall panel                                      |
+| ♿ **Accessible**                  | Keyboard-navigable, focus outlines, ARIA labels, and respects _reduced motion_                                       |
+| 👆 **Interactive**                 | Tap any block or row to open the entity's more-info dialog                                                           |
 
 ## Screenshots
 
@@ -73,7 +73,7 @@ show_battery: true
 show_grid: true
 decimal_places: 2
 battery:
-  energy: 15960            # Wh, required for runtime / time-to-full
+  energy: 15960 # Wh, required for runtime / time-to-full
   shutdown_soc: 20
   soc_end_of_charge: 100
   show_daily: true
@@ -133,43 +133,58 @@ entities:
 
 ### Card options
 
-| Option | Type | Default | Description |
-|---|---|---|---|
-| `cardstyle` | string | `lite` | Set to `modern` for the scene view. Also accepts `compact`, `lite`, `full` |
-| `modern_scene_image` | string | *bundled* | Optional URL to override the built-in scene, e.g. `/local/my-scene.png`. Falls back to the bundled image if it fails to load |
-| `modern_view` | boolean | `false` | Legacy flag, equivalent to `cardstyle: modern` |
+| Option               | Type    | Default   | Description                                                                                                                  |
+| -------------------- | ------- | --------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `cardstyle`          | string  | `lite`    | Set to `modern` for the scene view. Also accepts `compact`, `lite`, `full`                                                   |
+| `modern_scene_image` | string  | _bundled_ | Optional URL to override the built-in scene, e.g. `/local/my-scene.png`. Falls back to the bundled image if it fails to load |
+| `modern_view`        | boolean | `false`   | Legacy flag, equivalent to `cardstyle: modern`                                                                               |
 
 ### `modern:` block
 
-| Option | Type | Default | Description |
-|---|---|---|---|
-| `title` | string | `Energy` | Card heading |
-| `subtitle` | string | `Home power flow` | Text to the right of the heading |
-| `show_header` | boolean | `true` | Hide the header entirely with `false` |
-| `show_unmeasured` | boolean | `true` | Show the "Other / unmeasured" row (total load minus monitored loads) |
-| `grid_off_colour` | colour | `#ef4444` | Colour of the grid line and block when the grid is disconnected |
-| `loads` | list | — | Monitored sub-loads shown in the Home block (see below) |
-| `inverter_stats` | list | — | Extra inverter sensors shown in the Inverter block (see below) |
+| Option               | Type                       | Default           | Description                                                                                                                            |
+| -------------------- | -------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`              | string                     | `Energy`          | Card heading                                                                                                                           |
+| `subtitle`           | string                     | `Home power flow` | Text to the right of the heading                                                                                                       |
+| `show_header`        | boolean                    | `true`            | Hide the header entirely with `false`                                                                                                  |
+| `show_unmeasured`    | boolean                    | `true`            | Show the "Other / unmeasured" row (total load minus monitored loads)                                                                   |
+| `grid_off_colour`    | colour                     | `#ef4444`         | Colour of the grid line and block when the grid is disconnected                                                                        |
+| `solar_colour`       | colour                     | `#fbbf24`         | Solar → inverter flow line and Solar block                                                                                             |
+| `battery_colour`     | colour                     | `#34d399`         | Inverter ↔ battery flow line, Battery block and SOC gauge (when healthy)                                                               |
+| `load_colour`        | colour                     | `#60a5fa`         | Inverter → house flow line and Home block                                                                                              |
+| `grid_colour`        | colour                     | `#c084fc`         | Grid flow line and Grid block                                                                                                          |
+| `flow_max_power`     | number (W)                 | `6000`            | Power at which flow lines reach full thickness and speed                                                                               |
+| `show_scene_soc`     | boolean                    | `true`            | SOC badge above the battery in the scene (the battery's light strip always shows SOC)                                                  |
+| `autarky`            | `power` / `energy` / `off` | `power`           | Self-sufficiency figure in the header: live, today's energy, or hidden                                                                 |
+| `loads`              | list                       | —                 | Home devices shown in the Home block (see below)                                                                                       |
+| `sort_loads`         | boolean                    | `false`           | Sort Home devices by current power, highest first                                                                                      |
+| `show_load_share`    | boolean                    | `true`            | Bar under each Home device showing its share of the house load                                                                         |
+| `nonessential_loads` | list                       | —                 | Grid-side (non-essential) devices shown in the Grid block. Falls back to `non_essential_load1`–`3` when `grid.show_nonessential` is on |
+| `inverter_stats`     | list                       | —                 | Extra inverter sensors shown in the Inverter block (see below)                                                                         |
+| `show_generator`     | boolean                    | `false`           | Show a Generator block (`aux_power_166`, `aux_connected_status`, `day_aux_energy`)                                                     |
+| `generator_name`     | string                     | `Generator`       | Title of the Generator block (falls back to `load.aux_name`)                                                                           |
 
 ### `loads` and `inverter_stats` items
 
-| Key | Required | Description |
-|---|---|---|
-| `entity` | ✅ | Entity ID, e.g. `sensor.geyser_power` |
-| `name` | | Display name; defaults to the entity's friendly name |
-| `icon` | | MDI icon; defaults to the entity's icon |
+| Key      | Required | Description                                                                           |
+| -------- | -------- | ------------------------------------------------------------------------------------- |
+| `entity` | ✅       | Entity ID, e.g. `sensor.geyser_power`                                                 |
+| `name`   |          | Display name; defaults to the entity's friendly name                                  |
+| `icon`   |          | MDI icon; defaults to the entity's icon                                               |
+| `energy` |          | `loads` / `nonessential_loads` only: daily energy sensor shown next to the live power |
+
+Home devices can also be added, removed and reordered in the visual editor under **Modern: home devices**.
 
 > If `modern.loads` is not set, the card falls back to the existing `essential_load1`–`essential_load6` entities, using `load.additional_loads`, `load.loadX_name` and `load.loadX_icon`.
 
 ### How each block is populated
 
-| Block | Headline | Details | Key settings |
-|---|---|---|---|
-| **Solar** | `pv_total` or the sum of PV strings | Per-string power / voltage / current, daily yield | `solar.mppts`, `solar.pvX_name`, `solar.show_daily`, `solar.off_threshold` |
-| **Battery** | `battery_soc_184` | Power, runtime to shutdown SOC or time to full, daily in/out | `battery.energy`, `battery.shutdown_soc`, `battery.shutdown_soc_offgrid`, `battery.soc_end_of_charge`, `battery.invert_flow`, `battery.show_daily` |
-| **Home** | `essential_power` (total house load) | Monitored loads, unmeasured remainder, daily usage | `modern.loads`, `load.show_daily`, `load.invert_load` |
-| **Inverter** | Status from `inverter_status_59` | DC/AC/ambient temperature, frequency, voltage, timer, priority load, program SOC, custom stats | `inverter.model`, `modern.inverter_stats` |
-| **Grid** | `grid_ct_power_172` | Connection, daily buy/sell, tariff | `grid.show_daily_buy`, `grid.show_daily_sell`, `grid.invert_grid`, `grid.off_threshold` |
+| Block        | Headline                             | Details                                                                                                                   | Key settings                                                                                                                                                   |
+| ------------ | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Solar**    | `pv_total` or the sum of PV strings  | Per-string power / voltage / current, daily yield, forecast remaining (`remaining_solar`)                                 | `solar.mppts`, `solar.pvX_name`, `solar.show_daily`, `solar.off_threshold`                                                                                     |
+| **Battery**  | `battery_soc_184`                    | Power, runtime to shutdown SOC or time to full, daily in/out, temperature, voltage, current, SOH                          | `battery.energy`, `battery.shutdown_soc`, `battery.shutdown_soc_offgrid`, `battery.soc_end_of_charge`, `battery.invert_flow`, `battery.show_daily`             |
+| **Home**     | `essential_power` (total house load) | Monitored loads, unmeasured remainder, daily usage                                                                        | `modern.loads`, `load.show_daily`, `load.invert_load`                                                                                                          |
+| **Inverter** | Status from `inverter_status_59`     | DC/AC/ambient temperature, frequency, voltage, timer, priority load, program SOC, custom stats                            | `inverter.model`, `modern.inverter_stats`                                                                                                                      |
+| **Grid**     | `grid_ct_power_172`                  | Connection, per-phase power (three-phase), voltage, frequency, daily buy/sell, tariff, prepaid units, non-essential loads | `grid_voltage`, `grid_voltage_L2`, `grid_voltage_L3`, `grid_frequency`, `prepaid_units`, `inverter.three_phase`, `grid.show_daily_buy`, `grid.show_daily_sell` |
 
 > 💡 **Tip:** set `essential_power` to a dedicated whole-house load sensor. If it is left as `none`, the card estimates load as `inverter power + grid power − AUX power`.
 
@@ -199,10 +214,14 @@ The scene artwork is in `src/assets/scene-clean.webp` and is inlined into the bu
 
 ### Releasing
 
-1. Bump `version` in `package.json` (must be higher than the latest tag).
+**Forgejo (primary):** every push is built and type-checked by `.forgejo/workflows/build.yml` (the built file is attached to the run as an artifact).
+
+1. Bump `version` in `package.json`.
 2. Commit and push to `main`.
-3. **Actions → release → Run workflow**.
-4. The workflow builds the card, attaches `solar-powerflow-card.js` to a new GitHub release, and HACS picks it up.
+3. Tag and push: `git tag v8.2.0 && git push origin v8.2.0`.
+4. `.forgejo/workflows/release.yml` builds the card and publishes a Forgejo release with `solar-powerflow-card.js` attached.
+
+**GitHub / HACS:** HACS only installs from GitHub. With the GitHub repo kept as a push mirror, run **Actions → release → Run workflow** there to publish the GitHub release HACS picks up.
 
 ---
 

@@ -1,0 +1,34 @@
+# Builds the card on every push / PR so broken changes are caught before release.
+# Forgejo uses .forgejo/workflows and ignores .github/workflows (kept for the GitHub mirror / HACS).
+name: build
+
+on:
+  push:
+    branches: ['**']
+    tags-ignore: ['v*']
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        # --legacy-peer-deps: @rollup/plugin-eslint does not yet declare eslint 10 as a peer
+        run: npm install --no-audit --no-fund --legacy-peer-deps
+
+      - name: Type-check
+        run: npx tsc --noEmit -p .
+
+      - name: Build
+        run: npm run build
+
+      - uses: actions/upload-artifact@v3
+        with:
+          name: solar-powerflow-card
+          path: dist/solar-powerflow-card.js

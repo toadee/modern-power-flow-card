@@ -463,12 +463,18 @@ export class SunSynkCardEditor
 			c.inverter as Record<string, unknown>,
 			['colour'],
 		);
-		        if (c.modern) {
-            copy.modern = this._convertSectionColours(
-                c.modern as unknown as Record<string, unknown>,
-                ['grid_off_colour'],
-            );
-        }
+		if (c.modern) {
+			copy.modern = this._convertSectionColours(
+				c.modern as unknown as Record<string, unknown>,
+				[
+					'grid_off_colour',
+					'solar_colour',
+					'battery_colour',
+					'load_colour',
+					'grid_colour',
+				],
+			);
+		}
 		copy.solar = this._convertSectionColours(
 			c.solar as Record<string, unknown>,
 			['colour'],
@@ -573,72 +579,211 @@ export class SunSynkCardEditor
 							},
 						],
 					},
-                    {
-                        name: 'cardstyle',
-                        selector: {
-                            select: {
-                                options: Object.values(CardStyle).map((x) => ({
-                                    label: capitalize(x),
-                                    value: x,
-                                })),
-                            },
-                        },
-                    },
-                    // ---------- Modern style options (only shown when cardstyle = modern) ----------
-                    ...(this._config?.cardstyle === CardStyle.Modern
-                        ? [
-                                {
-                                    type: 'expandable',
-                                    title: 'Modern',
-                                    schema: [
-                                        {
-                                            type: 'grid',
-                                            schema: [
-                                                { name: 'modern_scene_image', selector: { text: {} } },
-                                            ],
-                                        },
-                                        {
-                                            name: 'modern',
-                                            type: 'grid',
-                                            schema: [
-                                                { name: 'title', selector: { text: {} } },
-                                                { name: 'subtitle', selector: { text: {} } },
-                                                { name: 'show_header', selector: { boolean: {} } },
-                                                { name: 'show_unmeasured', selector: { boolean: {} } },
-                                                { name: 'grid_off_colour', selector: { color_rgb: {} } },
-                                                { name: 'scene_width', selector: { text: {} } },
-                                                { name: 'tile_min_width', selector: { text: {} } },
-                                                {
-                                                    name: 'layout',
-                                                    selector: {
-                                                        select: {
-                                                            mode: 'dropdown',
-                                                            options: [
-                                                                { label: 'Auto (side-by-side when room)', value: 'auto' },
-                                                                { label: 'Stacked (blocks below)', value: 'stacked' },
-                                                                { label: 'Side by side', value: 'side' },
-                                                            ],
-                                                        },
-                                                    },
-                                                },
-                                                {
-                                                    name: 'scene_position',
-                                                    selector: {
-                                                        select: {
-                                                            mode: 'dropdown',
-                                                            options: [
-                                                                { label: 'Left', value: 'left' },
-                                                                { label: 'Right', value: 'right' },
-                                                            ],
-                                                        },
-                                                    },
-                                                },
-                                            ],
-                                        },
-                                    ],
-                                },
-                            ]
-                        : []),
+					{
+						name: 'cardstyle',
+						selector: {
+							select: {
+								options: Object.values(CardStyle).map((x) => ({
+									label: capitalize(x),
+									value: x,
+								})),
+							},
+						},
+					},
+					// ---------- Modern style options (only shown when cardstyle = modern) ----------
+					...(this._config?.cardstyle === CardStyle.Modern
+						? [
+								{
+									type: 'expandable',
+									title: 'Modern',
+									schema: [
+										{
+											type: 'grid',
+											schema: [
+												{ name: 'modern_scene_image', selector: { text: {} } },
+											],
+										},
+										{
+											name: 'modern',
+											type: 'grid',
+											schema: [
+												{ name: 'title', selector: { text: {} } },
+												{ name: 'subtitle', selector: { text: {} } },
+												{ name: 'show_header', selector: { boolean: {} } },
+												{ name: 'show_unmeasured', selector: { boolean: {} } },
+												{
+													name: 'grid_off_colour',
+													selector: { color_rgb: {} },
+												},
+												{ name: 'scene_width', selector: { text: {} } },
+												{ name: 'tile_min_width', selector: { text: {} } },
+												{
+													name: 'layout',
+													selector: {
+														select: {
+															mode: 'dropdown',
+															options: [
+																{
+																	label: 'Auto (side-by-side when room)',
+																	value: 'auto',
+																},
+																{
+																	label: 'Stacked (blocks below)',
+																	value: 'stacked',
+																},
+																{ label: 'Side by side', value: 'side' },
+															],
+														},
+													},
+												},
+												{
+													name: 'scene_position',
+													selector: {
+														select: {
+															mode: 'dropdown',
+															options: [
+																{ label: 'Left', value: 'left' },
+																{ label: 'Right', value: 'right' },
+															],
+														},
+													},
+												},
+												{ name: 'show_scene_soc', selector: { boolean: {} } },
+												{
+													name: 'autarky',
+													selector: {
+														select: {
+															mode: 'dropdown',
+															options: [
+																{ label: 'Live (power)', value: 'power' },
+																{ label: 'Today (energy)', value: 'energy' },
+																{ label: 'Off', value: 'off' },
+															],
+														},
+													},
+												},
+												{ name: 'show_generator', selector: { boolean: {} } },
+												{ name: 'generator_name', selector: { text: {} } },
+											],
+										},
+									],
+								},
+								{
+									type: 'expandable',
+									title: 'Modern: flow lines',
+									schema: [
+										{
+											name: 'modern',
+											type: 'grid',
+											schema: [
+												{ name: 'solar_colour', selector: { color_rgb: {} } },
+												{ name: 'battery_colour', selector: { color_rgb: {} } },
+												{ name: 'load_colour', selector: { color_rgb: {} } },
+												{ name: 'grid_colour', selector: { color_rgb: {} } },
+												{
+													name: 'flow_max_power',
+													selector: {
+														number: {
+															min: 500,
+															max: 50000,
+															step: 100,
+															mode: 'box',
+															unit_of_measurement: 'W',
+														},
+													},
+												},
+											],
+										},
+									],
+								},
+								{
+									type: 'expandable',
+									title: 'Modern: home devices',
+									schema: [
+										{
+											name: 'modern',
+											type: 'grid',
+											schema: [
+												{ name: 'sort_loads', selector: { boolean: {} } },
+												{ name: 'show_load_share', selector: { boolean: {} } },
+											],
+										},
+										{
+											name: 'modern',
+											type: 'grid',
+											column_min_width: '100%',
+											schema: [
+												{
+													name: 'loads',
+													selector: {
+														object: {
+															multiple: true,
+															label_field: 'name',
+															description_field: 'entity',
+															fields: {
+																entity: {
+																	label: 'Power sensor',
+																	required: true,
+																	selector: { entity: { domain: 'sensor' } },
+																},
+																name: { label: 'Name', selector: { text: {} } },
+																icon: { label: 'Icon', selector: { icon: {} } },
+																energy: {
+																	label: 'Daily energy sensor (optional)',
+																	selector: { entity: { domain: 'sensor' } },
+																},
+															},
+														},
+													},
+												},
+												{
+													name: 'nonessential_loads',
+													selector: {
+														object: {
+															multiple: true,
+															label_field: 'name',
+															description_field: 'entity',
+															fields: {
+																entity: {
+																	label: 'Power sensor',
+																	required: true,
+																	selector: { entity: { domain: 'sensor' } },
+																},
+																name: { label: 'Name', selector: { text: {} } },
+																icon: { label: 'Icon', selector: { icon: {} } },
+																energy: {
+																	label: 'Daily energy sensor (optional)',
+																	selector: { entity: { domain: 'sensor' } },
+																},
+															},
+														},
+													},
+												},
+												{
+													name: 'inverter_stats',
+													selector: {
+														object: {
+															multiple: true,
+															label_field: 'name',
+															description_field: 'entity',
+															fields: {
+																entity: {
+																	label: 'Entity',
+																	required: true,
+																	selector: { entity: {} },
+																},
+																name: { label: 'Name', selector: { text: {} } },
+																icon: { label: 'Icon', selector: { icon: {} } },
+															},
+														},
+													},
+												},
+											],
+										},
+									],
+								},
+							]
+						: []),
 					{
 						type: 'expandable',
 						title: this._title('general'),
@@ -1905,6 +2050,22 @@ export class SunSynkCardEditor
 												},
 											},
 											{
+												name: 'grid_voltage_L2',
+												selector: {
+													entity: { device_class: SensorDeviceClass.VOLTAGE },
+												},
+											},
+											{
+												name: 'grid_voltage_L3',
+												selector: {
+													entity: { device_class: SensorDeviceClass.VOLTAGE },
+												},
+											},
+											{
+												name: 'grid_frequency',
+												selector: { entity: { domain: 'sensor' } },
+											},
+											{
 												name: 'nonessential_power',
 												selector: {
 													entity: { device_class: SensorDeviceClass.POWER },
@@ -2021,7 +2182,7 @@ export class SunSynkCardEditor
 			case 'three_phase': {
 				const on = Boolean(
 					cfg?.inverter &&
-						(cfg.inverter as Record<string, unknown>).three_phase,
+					(cfg.inverter as Record<string, unknown>).three_phase,
 				);
 				const v = on ? '3P' : '1P';
 				return `${base} (${v})`;
